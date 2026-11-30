@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSP Web Game Menu</title>
+<style>
+  :root { --accent:#b9eaff; --glass:rgba(15,35,55,.42); }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; overflow:hidden; color:white;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    background:
+      radial-gradient(ellipse at 75% 18%, rgba(255,255,255,.7), transparent 25%),
+      radial-gradient(ellipse at 20% 80%, rgba(0,90,150,.45), transparent 35%),
+      linear-gradient(135deg,#7ac6e8 0%,#2b7fae 35%,#15466e 68%,#09253e 100%);
+  }
+  body::before {
+    content:""; position:fixed; inset:-30%;
+    background: repeating-linear-gradient(115deg,transparent 0 90px,rgba(255,255,255,.055) 91px 93px,transparent 94px 180px);
+    transform:rotate(-8deg); pointer-events:none;
+  }
+  .topbar { position:absolute; top:0; left:0; right:0; height:58px; padding:17px 5vw;
+    display:flex; justify-content:space-between; align-items:center; color:#f4fbff;
+    text-shadow:0 1px 5px #17445f; font-size:14px; letter-spacing:.08em; }
+  .brand { font-size:20px; font-weight:300; letter-spacing:.22em; }
+  .brand b { font-weight:700; }
+  .clock { font-variant-numeric:tabular-nums; }
+  .shell { position:relative; z-index:1; width:min(1000px,94vw); margin:0 auto; padding-top:13vh; }
+  .category-row { display:flex; align-items:center; gap:15px; height:76px; margin-left:2vw; }
+  .category { display:flex; align-items:center; gap:10px; color:rgba(255,255,255,.75); font-size:14px; letter-spacing:.12em; }
+  .category .symbol { font-size:29px; filter:drop-shadow(0 2px 3px #17445f); }
+  .category.active { color:white; font-size:17px; text-shadow:0 1px 8px #17445f; }
+  .category.active .symbol { font-size:38px; }
+  .section-title { margin:18px 0 14px 3vw; font-size:13px; letter-spacing:.24em; color:#e7f7ff; text-shadow:0 1px 5px #16415e; }
+  .game-strip { display:flex; align-items:center; gap:18px; padding:14px 3vw 22px; min-height:190px; overflow-x:auto; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.5) transparent; }
+  .tile { flex:0 0 118px; height:118px; border:1px solid rgba(255,255,255,.55); border-radius:5px;
+    background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(210,240,255,.12));
+    box-shadow:0 8px 20px rgba(0,20,40,.24),inset 0 1px 10px rgba(255,255,255,.35);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    cursor:pointer; transition:.18s ease; position:relative; color:white; }
+  .tile:hover { transform:translateY(-5px); }
+  .tile.selected { flex-basis:150px; height:150px; border:2px solid white; box-shadow:0 0 0 4px rgba(190,235,255,.25),0 12px 30px rgba(0,20,40,.35),inset 0 1px 15px rgba(255,255,255,.5); }
+  .tile-icon { width:65px; height:65px; display:grid; place-items:center; font-size:42px; text-shadow:0 2px 5px #285b78; }
+  .tile.selected .tile-icon { font-size:52px; }
+  .tile-name { max-width:90%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; text-shadow:0 1px 4px #19415c; }
+  .tile.selected .tile-name { font-size:14px; }
+  .panel { margin:10px 3vw 0; padding:18px 22px; min-height:132px; border:1px solid rgba(255,255,255,.3);
+    border-radius:7px; background:var(--glass); backdrop-filter:blur(12px); box-shadow:0 8px 25px rgba(0,20,40,.18); }
+  .panel h1 { margin:0 0 7px; font-size:21px; font-weight:400; text-shadow:0 1px 5px #17445f; }
+  .panel p { margin:0; color:#e0f4ff; font-size:13px; line-height:1.5; }
+  .hint { margin-top:13px; font-size:11px; color:#c7e8f7; letter-spacing:.06em; }
+  .controls { display:flex; gap:8px; margin-top:15px; flex-wrap:wrap; }
+  button { border:1px solid rgba(255,255,255,.65); border-radius:20px; color:white; background:rgba(255,255,255,.15); padding:8px 16px; cursor:pointer; font:inherit; font-size:12px; }
+  button:hover { background:rgba(255,255,255,.3); }
+  .footer { position:absolute; bottom:20px; left:5vw; right:5vw; display:flex; justify-content:space-between; color:rgba(255,255,255,.8); font-size:11px; letter-spacing:.06em; text-shadow:0 1px 4px #17445f; }
+  .key { display:inline-grid; place-items:center; border:1px solid rgba(255,255,255,.8); border-radius:50%; width:19px; height:19px; margin-right:5px; font-size:10px; }
+  dialog { width:min(440px,90vw); border:1px solid rgba(255,255,255,.5); border-radius:12px; color:white;
+    background:rgba(12,39,61,.96); box-shadow:0 20px 60px #061a2c; padding:24px; }
+  dialog::backdrop { background:rgba(0,12,25,.55); backdrop-filter:blur(5px); }
+  dialog h2 { margin:0 0 16px; font-weight:400; }
+  label { display:block; margin:12px 0 6px; color:#ccecff; font-size:12px; }
+  input { width:100%; padding:11px 12px; border:1px solid rgba(255,255,255,.35); border-radius:6px; background:rgba(255,255,255,.1); color:white; outline:none; }
+  input:focus, textarea:focus { border-color:#b9eaff; }
+  textarea { width:100%; min-height:150px; resize:vertical; padding:12px; border:1px solid rgba(255,255,255,.35); border-radius:6px; background:rgba(0,10,20,.45); color:#eaf8ff; outline:none; font:12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+  .note { color:#b8d8e9; font-size:11px; line-height:1.45; margin-top:12px; }
+
+  .viewer { position:fixed; inset:0; z-index:20; display:none; flex-direction:column;
+    background:linear-gradient(145deg,#0b2943,#071827); }
+  .viewer.active { display:flex; }
+  .viewer-bar { display:flex; align-items:center; gap:8px; padding:12px 16px;
+    background:rgba(5,22,38,.96); border-bottom:1px solid rgba(255,255,255,.2); }
+  .viewer-brand { font-size:14px; letter-spacing:.12em; white-space:nowrap; margin-right:6px; }
+  .viewer-bar button { flex:0 0 auto; }
+  .address-form { display:flex; flex:1; min-width:100px; gap:7px; }
+  .address-form input { min-width:0; padding:9px 12px; border-radius:18px; background:#f4f9fc; color:#142b3c; }
+  .viewer-status { padding:6px 14px; font-size:11px; color:#c9e7f7; background:rgba(10,35,55,.9); }
+  .viewer-frame { flex:1; width:100%; border:0; background:white; }
+  .viewer-help { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(440px,90vw); padding:18px; border-radius:12px; text-align:center;
+    color:#18364b; background:rgba(255,255,255,.96); box-shadow:0 12px 40px #0005; display:none; }
+  .viewer-help.show { display:block; }
+  .viewer-help p { font-size:13px; line-height:1.5; }
+  .viewer-help button { color:#12344c; border-color:#7aa5bf; background:#e7f5fc; }
+  @media(max-width:650px) {
+    .viewer-bar { flex-wrap:wrap; padding:8px; }
+    .viewer-brand { width:100%; }
+    .address-form { order:2; flex-basis:100%; }
+  }
+
+  @media(max-width:600px) { .shell{padding-top:12vh}.category-row{gap:8px}.category{font-size:11px}.game-strip{gap:12px}.tile{flex-basis:96px;height:100px}.tile.selected{flex-basis:122px;height:122px}.panel{margin-top:0}.footer{font-size:9px} }
+</style>
+</head>
+<body>
+  <div class="topbar"><div class="brand"><b>PSP</b> WEB</div><div class="clock" id="clock">--:--</div></div>
+  <main class="shell">
+    <div class="category-row">
+      <div class="category"><span class="symbol">⚙</span> Settings</div>
+      <div class="category active"><span class="symbol">🎮</span> Game</div>
+      <div class="category"><span class="symbol">▣</span> Network</div>
+      <div class="category"><span class="symbol">♫</span> Music</div>
+    </div>
+    <div class="section-title">WEB GAMES &amp; SITES</div>
+    <div class="game-strip" id="gameStrip" aria-label="Your website games"></div>
+    <section class="panel">
+      <h1 id="selectedTitle">Welcome to PSP Web</h1>
+      <p id="selectedDescription">Add your favorite websites and launch them from this game-style menu. Select a tile to see its details.</p>
+      <div class="hint" id="selectedUrl">△ Select  ○ Open  □ Add website</div>
+      <div class="controls">
+        <button id="openBtn">○ Open</button>
+        <button id="addBtn">□ Add website</button>
+        <button id="editBtn">△ Edit selected</button>
+        <button id="deleteBtn">× Remove</button>
+        <button id="exportScriptsBtn">Export injector settings</button>
+      </div>
+    </section>
+  </main>
+  <div class="footer"><div><span class="key">○</span>Open <span class="key">□</span>Add <span class="key">△</span>Edit <span class="key">×</span>Remove</div><div>PSP-STYLE WEB BROWSER</div></div>
+
+
+  <section class="viewer" id="viewer" aria-label="PSP built-in web viewer">
+    <div class="viewer-bar">
+      <div class="viewer-brand"><b>PSP</b> BROWSER</div>
+      <button type="button" id="viewerBack" title="Back to menu">← Menu</button>
+      <button type="button" id="viewerReload" title="Reload page">↻</button>
+      <form class="address-form" id="addressForm">
+        <input id="addressInput" type="url" placeholder="https://example.com" aria-label="Website address" required>
+        <button type="submit">Go</button>
+      </form>
+      <button type="button" id="viewerExternal">Open tab ↗</button>
+    </div>
+    <div class="viewer-status" id="viewerStatus" role="status">Loading website…</div>
+    <iframe class="viewer-frame" id="viewerFrame" title="Website viewer" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>
+    <div class="viewer-help" id="viewerHelp">
+      <h3>This website may not allow embedded viewing</h3>
+      <p>Some websites block being shown inside another page. You can still open this address in a normal browser tab. JavaScript entered in the PSP menu also cannot cross the browser's website security boundary.</p>
+      <button type="button" id="viewerHelpOpen">Open in browser tab</button>
+    </div>
+  </section>
+
+  <dialog id="siteDialog">
+    <form id="siteForm">
+      <h2 id="dialogTitle">Add a website</h2>
+      <label for="siteName">Game / website name</label>
+      <input id="siteName" maxlength="32" placeholder="Example: Coolmath Games" required>
+      <label for="siteUrl">Website address</label>
+      <input id="siteUrl" type="url" placeholder="https://example.com" required>
+      <label for="siteIcon">Icon (emoji)</label>
+      <input id="siteIcon" maxlength="4" placeholder="🌐" value="🌐">
+      <label for="siteScript">JavaScript injector (this game)</label>
+      <textarea id="siteScript" spellcheck="false" placeholder="// Example: document.body.style.background = '#222';"></textarea>
+      <div class="note">Paste JavaScript here and save the game. The built-in viewer can run it only on pages the browser allows the menu to access (usually same-origin pages). For cross-site injection, use the optional companion extension.</div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelBtn">Cancel</button>
+        <button type="button" id="copyScriptBtn">Copy script</button>
+        <button type="submit" id="saveBtn">Save game</button>
+      </div>
+      <p class="note" id="scriptStatus" aria-live="polite"></p>
+    </form>
+  </dialog>
+
+<script>
+const starterSites = [
+  { name:"YouTube", url:"https://www.youtube.com", icon:"▶️" },
+  { name:"Google", url:"https://www.google.com", icon:"🔎" },
+  { name:"Coolmath", url:"https://www.coolmathgames.com", icon:"🧩" }
+];
+let sites = [];
+try { sites = JSON.parse(localStorage.getItem("pspWebSites") || "null") || starterSites; }
+catch { sites = starterSites; }
+let selected = 0, editing = false;
+const strip = document.getElementById("gameStrip");
+const dialog = document.getElementById("siteDialog");
+const form = document.getElementById("siteForm");
+const $ = id => document.getElementById(id);
+
+function saveSites(){ localStorage.setItem("pspWebSites", JSON.stringify(sites)); }
+function render(){
+  strip.innerHTML = "";
+  if (!sites.length) selected = -1;
+  else selected = Math.max(0, Math.min(selected, sites.length - 1));
+  sites.forEach((site, i) => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile" + (i === selected ? " selected" : "");
+    tile.innerHTML = `<span class="tile-icon"></span><span class="tile-name"></span>`;
+    tile.querySelector(".tile-icon").textContent = site.icon || "🌐";
+    tile.querySelector(".tile-name").textContent = site.name;
+    tile.addEventListener("click", () => { selected = i; render(); });
+    tile.addEventListener("dblclick", () => launch(i));
+    strip.appendChild(tile);
+  });
+  const site = sites[selected];
+  $("selectedTitle").textContent = site ? site.name : "No websites added";
+  $("selectedDescription").textContent = site ? "Your selected website is ready to launch from the PSP-style menu." : "Choose Add website to create your first game tile.";
+  $("selectedUrl").textContent = site ? site.url : "□ Add website";
+  $("openBtn").disabled = !site; $("editBtn").disabled = !site; $("deleteBtn").disabled = !site;
+}
+let currentViewerUrl = "";
+let currentViewerSite = null;
+let viewerTimer = null;
+
+function showViewer(rawUrl, site = null){
+  let url;
+  try { url = new URL(rawUrl); } catch { alert("Enter a valid website address."); return; }
+  if (!["http:","https:"].includes(url.protocol)) { alert("Only http:// and https:// websites can be opened."); return; }
+
+  currentViewerUrl = url.href;
+  currentViewerSite = site;
+  $("viewer").classList.add("active");
+  $("viewerHelp").classList.remove("show");
+  $("addressInput").value = currentViewerUrl;
+  $("viewerStatus").textContent = "Trying to load " + url.hostname + "…";
+  $("viewerFrame").src = currentViewerUrl;
+
+  clearTimeout(viewerTimer);
+  viewerTimer = setTimeout(() => {
+    $("viewerStatus").textContent = "If the page is blank, this website may block embedded browsers.";
+    $("viewerHelp").classList.add("show");
+  }, 7000);
+}
+
+function launch(i){
+  const site = sites[i]; if (!site) return;
+  showViewer(site.url, site);
+}
+
+function returnToMenu(){
+  $("viewer").classList.remove("active");
+  $("viewerFrame").src = "about:blank";
+  clearTimeout(viewerTimer);
+}
+
+$("viewerBack").addEventListener("click", returnToMenu);
+$("viewerReload").addEventListener("click", () => {
+  if (currentViewerUrl) showViewer(currentViewerUrl, currentViewerSite);
+});
+$("addressForm").addEventListener("submit", e => {
+  e.preventDefault();
+  showViewer($("addressInput").value, null);
+});
+$("viewerExternal").addEventListener("click", () => {
+  if (currentViewerUrl) window.open(currentViewerUrl, "_blank", "noopener,noreferrer");
+});
+$("viewerHelpOpen").addEventListener("click", () => {
+  if (currentViewerUrl) window.open(currentViewerUrl, "_blank", "noopener,noreferrer");
+});
+
+$("viewerFrame").addEventListener("load", () => {
+  clearTimeout(viewerTimer);
+  $("viewerHelp").classList.remove("show");
+  $("viewerStatus").textContent = "Page loaded. Some sites may limit features inside embedded browsers.";
+  const script = currentViewerSite?.script;
+  if (script && script.trim()) {
+    try {
+      $("viewerFrame").contentWindow.eval(script);
+      $("viewerStatus").textContent = "Page loaded · saved script ran.";
+    } catch {
+      $("viewerStatus").textContent = "Page loaded · script blocked by browser cross-origin security. Try the optional extension for supported sites.";
+    }
+  }
+});
+function openDialog(isEdit){
+  editing = isEdit;
+  const site = isEdit ? sites[selected] : null;
+  $("dialogTitle").textContent = isEdit ? "Edit website" : "Add a website";
+  $("siteName").value = site?.name || "";
+  $("siteUrl").value = site?.url || "";
+  $("siteIcon").value = site?.icon || "🌐";
+  $("siteScript").value = site?.script || "";
+  $("scriptStatus").textContent = "";
+  dialog.showModal();
+  $("siteName").focus();
+}
+$("addBtn").addEventListener("click", () => openDialog(false));
+$("editBtn").addEventListener("click", () => openDialog(true));
+$("openBtn").addEventListener("click", () => launch(selected));
+$("cancelBtn").addEventListener("click", () => dialog.close());
+$("copyScriptBtn").addEventListener("click", async () => {
+  const script = $("siteScript").value;
+  if (!script.trim()) {
+    $("scriptStatus").textContent = "Paste JavaScript into the box first.";
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(script);
+    $("scriptStatus").textContent = "JavaScript copied. Save the game, then use Export injector settings to send it to the extension.";
+  } catch {
+    $("scriptStatus").textContent = "Clipboard access was blocked. You can still save the script and export your injector settings.";
+  }
+});
+$("deleteBtn").addEventListener("click", () => {
+  if (selected < 0) return;
+  const name = sites[selected].name;
+  if (confirm(`Remove "${name}" from your menu?`)) { sites.splice(selected,1); saveSites(); render(); }
+});
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("siteName").value.trim(), rawUrl = $("siteUrl").value.trim();
+  let url;
+  try { url = new URL(rawUrl); } catch { alert("Enter a valid website address, such as https://example.com"); return; }
+  if (!["http:","https:"].includes(url.protocol)) { alert("Only http:// and https:// addresses are allowed."); return; }
+  const item = { name, url:url.href, icon:$("siteIcon").value.trim() || "🌐", script:$("siteScript").value };
+  if (editing && selected >= 0) sites[selected] = item;
+  else { sites.push(item); selected = sites.length - 1; }
+  saveSites(); render(); dialog.close();
+});
+function updateClock(){
+  $("clock").textContent = new Intl.DateTimeFormat([], {weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date());
+}
+document.addEventListener("keydown", e => {
+  if (dialog.open) return;
+  if (e.key === "ArrowRight" && sites.length) { selected = (selected + 1) % sites.length; render(); }
+  if (e.key === "ArrowLeft" && sites.length) { selected = (selected - 1 + sites.length) % sites.length; render(); }
+  if (e.key === "Enter") launch(selected);
+  if (e.key.toLowerCase() === "a") openDialog(false);
+});
+updateClock(); setInterval(updateClock, 30000); render();
+</script>
+</body>
+</html>
